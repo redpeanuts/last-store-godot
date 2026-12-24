@@ -304,6 +304,12 @@ static func build_zombie(parent: Node3D, variant: int = 0) -> Dictionary:
 	# Sparse clay hair tufts
 	add_sphere(head_pivot, Vector3(-0.10, 0.21, 0.02), 0.075, Vector3(1.2, 0.6, 1.0), m_hair, 10)
 	add_sphere(head_pivot, Vector3(0.11, 0.20, 0.05), 0.065, Vector3(1.0, 0.55, 0.9), m_hair, 10)
+	# Variant 0: Korean office-worker cute round black glasses!
+	if variant == 0:
+		var m_glass_rim: ShaderMaterial = make_clay_mat(Color(0.12, 0.13, 0.15), 0.55, 0.12)
+		for gx in [-0.095, 0.095]:
+			add_cyl(head_pivot, Vector3(gx, 0.02, -0.242), 0.072, 0.072, 0.018, m_glass_rim, Vector3(90, 0, 0), 12)
+		add_box(head_pivot, Vector3(0.0, 0.03, -0.244), Vector3(0.07, 0.018, 0.018), m_glass_rim)
 	# Glossy pale-yellow zombie eyes
 	add_sphere(head_pivot, Vector3(-0.095, 0.02, -0.225), 0.052, Vector3(1, 1.05, 0.6), m_eye, 10)
 	add_sphere(head_pivot, Vector3(0.095, 0.015, -0.225), 0.045, Vector3(1, 1.0, 0.6), m_eye, 10)

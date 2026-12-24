@@ -7,16 +7,16 @@
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
-background_color = Color(0.28, 0.34, 0.35, 1)
+background_color = Color(0.28, 0.34, 0.40, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.84, 0.88, 0.88, 1)
-ambient_light_energy = 0.62
+ambient_light_color = Color(0.76, 0.84, 0.94, 1)
+ambient_light_energy = 0.56
 fog_enabled = true
-fog_light_color = Color(0.34, 0.40, 0.41, 1)
-fog_density = 0.017
+fog_light_color = Color(0.32, 0.38, 0.44, 1)
+fog_density = 0.022
 tonemap_mode = 2
 glow_enabled = true
-glow_intensity = 0.45
+glow_intensity = 0.55
 
 [sub_resource type="BoxShape3D" id="Shape_Door"]
 size = Vector3(2.8, 2.2, 2.4)
@@ -52,21 +52,21 @@ light_energy = 1.28
 shadow_enabled = true
 
 [node name="DoorTrigger" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 1.2)
 
 [node name="Collision" type="CollisionShape3D" parent="DoorTrigger"]
 shape = SubResource("Shape_Door")
 
 [node name="RainParticles" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
-emitting = false
-amount = 320
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 4)
+emitting = true
+amount = 360
 lifetime = 0.85
 process_material = SubResource("Part_Rain")
 draw_pass_1 = SubResource("Mesh_Drop")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 4.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 7.8)
 script = ExtResource("2")
 
 [node name="Collision" type="CollisionShape3D" parent="Player"]
@@ -101,7 +101,7 @@ current = true
 fov = 60.0
 
 [node name="ZombieWorker" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0.2, 8.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.15, 5.2)
 script = ExtResource("4")
 variant = 0
 
@@ -110,7 +110,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 shape = SubResource("Shape_Player")
 
 [node name="ZombieRaincoat" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.2, 8.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0.15, 6.2)
 script = ExtResource("4")
 variant = 1
 
@@ -119,7 +119,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 shape = SubResource("Shape_Player")
 
 [node name="ZombieConehead" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.2, 10.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0.15, 7.2)
 script = ExtResource("4")
 variant = 2
 

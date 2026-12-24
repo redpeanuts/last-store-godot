@@ -1,6 +1,6 @@
 extends Node3D
 
-# Rich Miniature Clay Town Diorama Builder v0.2 (matches dark-zombie-day.png aesthetic!)
+# v0.3 Authentic Korean Corner Convenience Store Diorama (matches concept_v3_korean_street.png!)
 @onready var sun: DirectionalLight3D = $SunLight
 @onready var env: WorldEnvironment = $WorldEnvironment
 @onready var rain_fx: GPUParticles3D = $RainParticles
@@ -13,6 +13,7 @@ var t: float = 0.0
 var spawn_timer: float = 0.0
 var ac_fan: Node3D = null
 var emergency_light: OmniLight3D = null
+var interior_flicker: OmniLight3D = null
 var fire_lights: Array[OmniLight3D] = []
 var street_lights: Array[OmniLight3D] = []
 var props_root: Node3D = null
@@ -26,10 +27,11 @@ func _ready() -> void:
 	zombies_root.name = "Zombies"
 	add_child(zombies_root)
 
-	_build_ground_and_road()
-	_build_hero_store()
-	_build_yard_landmarks()
-	_build_perimeter_and_trees()
+	_build_korean_street()
+	_build_korean_convenience_store()
+	_build_side_brick_buildings()
+	_build_utility_pole_and_wires()
+	_build_korean_street_props()
 	_build_abandoned_car()
 	_spawn_world_loot()
 	_rebuild_player_props()
@@ -51,133 +53,275 @@ func _add_solid_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material, ro
 	parent.add_child(sb)
 	return mi
 
-func _build_ground_and_road() -> void:
-	var m_grass: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/tex_grass.jpg", Color(0.84, 0.88, 0.78), Vector2(14, 14), 0.94)
-	var m_asphalt: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/tex_asphalt.jpg", Color(0.82, 0.84, 0.84), Vector2(12, 2.6), 0.90)
-	var m_conc: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/tex_concrete.jpg", Color(0.90, 0.88, 0.84), Vector2(5, 3), 0.92)
-	var m_curb: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.50, 0.49, 0.46), 0.92, 0.10)
-	var m_line: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.82, 0.72, 0.34), 0.86, 0.08)
+func _make_emissive_tex(path: String, energy: float = 0.5, rough: float = 0.65) -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	if ResourceLoader.exists(path):
+		var tex: Texture2D = load(path)
+		if tex:
+			m.albedo_texture = tex
+			m.emission_enabled = true
+			m.emission_texture = tex
+			m.emission_energy_multiplier = energy
+	m.roughness = rough
+	return m
+
+func _build_korean_street() -> void:
+	var m_asphalt: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_asphalt_wet.png", Color(0.88, 0.90, 0.96), Vector2(10, 10), 0.36)
+	var m_crosswalk: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_crosswalk.png", Color(0.95, 0.95, 0.95), Vector2(1.0, 1.0), 0.34)
+	var m_sidewalk: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_sidewalk.png", Color(0.88, 0.90, 0.94), Vector2(10, 2.2), 0.48)
+	var m_tactile: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_tactile.png", Color(0.96, 0.94, 0.88), Vector2(14, 1), 0.62)
+	var m_curb: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.38, 0.40, 0.42), 0.58, 0.14)
+	var m_line_white: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.82, 0.84, 0.86), 0.52, 0.08)
 	var m_puddle: StandardMaterial3D = StandardMaterial3D.new()
-	m_puddle.albedo_color = Color(0.18, 0.24, 0.28, 0.78)
-	m_puddle.roughness = 0.08
-	m_puddle.metallic = 0.22
+	m_puddle.albedo_color = Color(0.16, 0.22, 0.30, 0.72)
+	m_puddle.roughness = 0.04
+	m_puddle.metallic = 0.45
 	m_puddle.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
-	# Base mossy ground
-	_add_solid_box(self, Vector3(0, -0.1, 0), Vector3(48, 0.2, 48), m_grass)
-	# Store concrete apron yard
-	ClayCharacters.add_box(self, Vector3(0, 0.015, 0.8), Vector3(11.6, 0.04, 8.8), m_conc)
-	# Cracked asphalt road running across front (z = 8.4)
-	ClayCharacters.add_box(self, Vector3(0, 0.02, 8.4), Vector3(46, 0.04, 6.4), m_asphalt)
-	# Sidewalk & curb
-	ClayCharacters.add_box(self, Vector3(0, 0.08, 4.9), Vector3(46, 0.16, 1.0), m_curb)
-	ClayCharacters.add_box(self, Vector3(0, 0.08, 11.9), Vector3(46, 0.16, 1.0), m_curb)
-	# Faded yellow dashed center line
-	for lx in range(-18, 20, 4):
-		ClayCharacters.add_box(self, Vector3(float(lx), 0.048, 8.4), Vector3(1.8, 0.01, 0.18), m_line)
-	# Shiny rain puddles
-	for pp in [Vector3(-2.8, 0.048, 7.1), Vector3(3.4, 0.048, 9.6), Vector3(-5.2, 0.046, 3.8)]:
-		ClayCharacters.add_cyl(self, pp, 1.15, 1.15, 0.012, m_puddle, Vector3.ZERO, 16)
+	# Wet rainy asphalt base across whole playable street
+	_add_solid_box(self, Vector3(0, -0.1, 0), Vector3(52, 0.2, 52), m_asphalt)
 
-func _build_hero_store() -> void:
+	# Raised convenience store front sidewalk + yellow braille tactile blocks
+	ClayCharacters.add_box(self, Vector3(0, 0.07, 1.2), Vector3(26.0, 0.14, 6.2), m_sidewalk)
+	ClayCharacters.add_box(self, Vector3(0, 0.145, 4.02), Vector3(26.0, 0.02, 0.55), m_tactile)
+	ClayCharacters.add_box(self, Vector3(0, 0.075, 4.35), Vector3(26.0, 0.15, 0.22), m_curb)
+
+	# Opposite alley sidewalk
+	ClayCharacters.add_box(self, Vector3(0, 0.07, 12.6), Vector3(26.0, 0.14, 3.0), m_sidewalk)
+	ClayCharacters.add_box(self, Vector3(0, 0.075, 11.1), Vector3(26.0, 0.15, 0.22), m_curb)
+
+	# Iconic Korean YELLOW Crosswalk right in front of the survivor & convenience store!
+	ClayCharacters.add_box(self, Vector3(0.0, 0.018, 7.65), Vector3(4.8, 0.02, 6.3), m_crosswalk)
+	# Stop lines flanking crosswalk
+	ClayCharacters.add_box(self, Vector3(-3.8, 0.02, 6.1), Vector3(0.32, 0.01, 3.1), m_line_white)
+	ClayCharacters.add_box(self, Vector3(3.8, 0.02, 9.2), Vector3(0.32, 0.01, 3.1), m_line_white)
+
+	# Shiny rain puddles reflecting warm store light & neon
+	var puddles: Array = [
+		[Vector3(-3.2, 0.022, 6.8), 1.45],
+		[Vector3(2.9, 0.022, 8.9), 1.35],
+		[Vector3(-1.1, 0.022, 9.8), 1.1],
+		[Vector3(4.6, 0.022, 6.0), 1.2],
+	]
+	for pp in puddles:
+		var r: float = float(pp[1])
+		ClayCharacters.add_cyl(self, pp[0], r, r, 0.01, m_puddle, Vector3.ZERO, 16)
+
+func _build_korean_convenience_store() -> void:
 	var store: Node3D = Node3D.new()
 	store.name = "HeroStore"
-	store.position = Vector3(0, 0, -1.6)
+	store.position = Vector3(0, 0.14, -1.8)
 	add_child(store)
 
-	var m_wall: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/tex_concrete.jpg", Color(0.92, 0.87, 0.78), Vector2(2, 1.2), 0.92)
-	var m_trim: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.32, 0.34, 0.32), 0.90, 0.10)
-	var m_roof: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.28, 0.31, 0.29), 0.92, 0.12)
-	var m_wood: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.49, 0.35, 0.22), 0.90, 0.10)
-	var m_metal: StandardMaterial3D = StandardMaterial3D.new()
-	m_metal.albedo_color = Color(0.42, 0.44, 0.43)
-	m_metal.metallic = 0.55
-	m_metal.roughness = 0.48
-	var m_glass_warm: StandardMaterial3D = ClayCharacters.make_glow_mat(Color(0.92, 0.72, 0.42), 0.65)
-	var m_sign: StandardMaterial3D = StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/store_sign.png"):
-		m_sign.albedo_texture = load("res://assets/textures/store_sign.png")
-		m_sign.emission_enabled = true
-		m_sign.emission_texture = m_sign.albedo_texture
-		m_sign.emission_energy_multiplier = 0.45
-	m_sign.roughness = 0.72
-	var m_awn: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/awning_stripe.png", Color(1, 1, 1), Vector2(3, 1), 0.92)
-	var m_vend: StandardMaterial3D = StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/vending_front.png"):
-		m_vend.albedo_texture = load("res://assets/textures/vending_front.png")
-		m_vend.emission_enabled = true
-		m_vend.emission_texture = m_vend.albedo_texture
-		m_vend.emission_energy_multiplier = 0.65
-	m_vend.roughness = 0.45
+	var m_conc: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_sidewalk.png", Color(0.76, 0.74, 0.70), Vector2(2.5, 1.5), 0.85)
+	var m_dark: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.24, 0.25, 0.27), 0.86, 0.10)
+	var m_tile_in: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_interior_tile.png", Color(0.95, 0.96, 0.94), Vector2(4, 3), 0.60)
+	var m_awn: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_awning_rust.png", Color(0.96, 0.94, 0.92), Vector2(2.5, 1), 0.82)
+	var m_sign: StandardMaterial3D = _make_emissive_tex("res://assets/textures/kr_store_sign.png", 0.55, 0.55)
+	var m_vend: StandardMaterial3D = _make_emissive_tex("res://assets/textures/kr_vending_front.png", 1.15, 0.35)
+	var m_frame: StandardMaterial3D = StandardMaterial3D.new()
+	m_frame.albedo_color = Color(0.26, 0.28, 0.30)
+	m_frame.metallic = 0.55
+	m_frame.roughness = 0.45
+	var m_glass: StandardMaterial3D = StandardMaterial3D.new()
+	m_glass.albedo_color = Color(0.74, 0.82, 0.86, 0.22)
+	m_glass.roughness = 0.08
+	m_glass.metallic = 0.25
+	m_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m_fluor: StandardMaterial3D = ClayCharacters.make_glow_mat(Color(0.96, 0.98, 0.88), 2.8)
+	var m_cardboard: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.62, 0.48, 0.33), 0.92, 0.08)
 
-	# Main store concrete shell
-	_add_solid_box(store, Vector3(0, 1.55, 0), Vector3(6.4, 3.1, 4.6), m_wall)
-	# Dark weathered baseboard trim
-	ClayCharacters.add_box(store, Vector3(0, 0.22, 0), Vector3(6.52, 0.44, 4.72), m_trim)
-	# Roof slab + raised parapet walls
-	ClayCharacters.add_box(store, Vector3(0, 3.18, 0), Vector3(6.75, 0.26, 4.95), m_roof)
-	ClayCharacters.add_box(store, Vector3(0, 3.45, -2.35), Vector3(6.75, 0.34, 0.22), m_trim)
-	ClayCharacters.add_box(store, Vector3(0, 3.45, 2.35), Vector3(6.75, 0.34, 0.22), m_trim)
-	ClayCharacters.add_box(store, Vector3(-3.26, 3.45, 0), Vector3(0.22, 0.34, 4.95), m_trim)
-	ClayCharacters.add_box(store, Vector3(3.26, 3.45, 0), Vector3(0.22, 0.34, 4.95), m_trim)
+	# Upper concrete building story (classic 2-story Korean corner villa/store!)
+	_add_solid_box(store, Vector3(0, 4.55, -0.3), Vector3(7.4, 2.7, 5.4), m_conc)
+	ClayCharacters.add_box(store, Vector3(0, 5.95, -0.3), Vector3(7.7, 0.22, 5.7), m_dark)
+	# Dark upper apartment windows
+	for wx in [-2.0, 0.2, 2.2]:
+		ClayCharacters.add_box(store, Vector3(wx, 4.75, 2.42), Vector3(1.15, 1.05, 0.12), m_frame)
+		ClayCharacters.add_box(store, Vector3(wx, 4.75, 2.46), Vector3(0.98, 0.88, 0.04), ClayCharacters.make_clay_mat(Color(0.16, 0.19, 0.22), 0.25, 0.05))
 
-	# Rooftop AC unit with spinning fan + water tank + vent pipe
-	ClayCharacters.add_box(store, Vector3(-1.8, 3.68, -0.5), Vector3(1.15, 0.72, 0.95), m_metal)
-	ac_fan = Node3D.new()
-	ac_fan.position = Vector3(-1.8, 4.06, -0.5)
-	store.add_child(ac_fan)
-	ClayCharacters.add_box(ac_fan, Vector3.ZERO, Vector3(0.68, 0.05, 0.14), m_trim)
-	ClayCharacters.add_box(ac_fan, Vector3.ZERO, Vector3(0.14, 0.05, 0.68), m_trim)
-	ClayCharacters.add_cyl(store, Vector3(1.85, 3.92, -0.8), 0.52, 0.52, 1.15, ClayCharacters.make_clay_mat(Color(0.32, 0.42, 0.48), 0.78, 0.14), Vector3.ZERO, 14)
-	ClayCharacters.add_cyl(store, Vector3(0.9, 3.85, 0.7), 0.08, 0.08, 1.1, m_metal, Vector3.ZERO, 10)
+	# Hollow ground-floor interior shell so you SEE glowing shelves inside through real glass!!
+	ClayCharacters.add_box(store, Vector3(0, 0.04, -0.2), Vector3(7.2, 0.08, 5.0), m_tile_in)
+	# Back, left, right solid concrete walls
+	_add_solid_box(store, Vector3(0, 1.55, -2.6), Vector3(7.4, 3.1, 0.24), m_conc)
+	_add_solid_box(store, Vector3(-3.6, 1.55, -0.2), Vector3(0.24, 3.1, 5.0), m_conc)
+	_add_solid_box(store, Vector3(3.6, 1.55, -0.2), Vector3(0.24, 3.1, 5.0), m_conc)
+	# Storefront corner pillar & waist wall
+	_add_solid_box(store, Vector3(-3.45, 1.55, 2.22), Vector3(0.55, 3.1, 0.34), m_conc)
+	_add_solid_box(store, Vector3(3.45, 1.55, 2.22), Vector3(0.55, 3.1, 0.34), m_conc)
+	_add_solid_box(store, Vector3(-1.95, 0.32, 2.22), Vector3(2.45, 0.64, 0.22), m_conc)
+	_add_solid_box(store, Vector3(1.95, 0.32, 2.22), Vector3(2.45, 0.64, 0.22), m_conc)
+	# Ceiling slab
+	ClayCharacters.add_box(store, Vector3(0, 3.05, -0.2), Vector3(7.45, 0.18, 5.15), m_dark)
 
-	# Hero "LAST MART 24" glowing signboard
-	ClayCharacters.add_box(store, Vector3(0, 2.95, 2.48), Vector3(4.55, 1.12, 0.18), m_trim)
-	ClayCharacters.add_box(store, Vector3(0, 2.95, 2.59), Vector3(4.32, 0.96, 0.04), m_sign)
+	# Glowing cool-white fluorescent ceiling lights visible from outside!
+	for lx in [-1.8, 0.0, 1.8]:
+		ClayCharacters.add_box(store, Vector3(lx, 2.88, 0.6), Vector3(1.15, 0.07, 0.20), m_fluor)
+		ClayCharacters.add_box(store, Vector3(lx, 2.88, -0.9), Vector3(1.15, 0.07, 0.20), m_fluor)
+	interior_flicker = OmniLight3D.new()
+	interior_flicker.position = Vector3(0, 2.55, 0.55)
+	interior_flicker.light_color = Color(0.95, 0.94, 0.80)
+	interior_flicker.light_energy = 3.2
+	interior_flicker.omni_range = 10.5
+	store.add_child(interior_flicker)
 
-	# Striped corrugated awning angled over front door & windows
-	ClayCharacters.add_box(store, Vector3(0, 2.15, 2.86), Vector3(5.8, 0.10, 1.18), m_awn, Vector3(16, 0, 0))
-	for px in [-2.65, 2.65]:
-		ClayCharacters.add_cyl(store, Vector3(px, 1.05, 3.30), 0.045, 0.045, 2.1, m_metal, Vector3.ZERO, 8)
+	# Stocked mini-shelves visible through glass windows!
+	var item_cols: Array[Color] = [
+		Color(0.86, 0.28, 0.24), Color(0.28, 0.54, 0.84),
+		Color(0.92, 0.72, 0.24), Color(0.32, 0.72, 0.42),
+		Color(0.88, 0.50, 0.22), Color(0.86, 0.86, 0.84)
+	]
+	for sx in [-2.1, -0.6, 1.6]:
+		ClayCharacters.add_box(store, Vector3(sx, 0.95, -0.45), Vector3(0.45, 1.85, 2.2), m_dark)
+		for row in range(3):
+			for slot in range(4):
+				var col: Color = item_cols[(row * 4 + slot + int(abs(sx) * 3)) % item_cols.size()]
+				ClayCharacters.add_box(store, Vector3(sx + 0.14, 0.55 + row * 0.48, -1.2 + slot * 0.5), Vector3(0.26, 0.28, 0.34), ClayCharacters.make_clay_mat(col, 0.72, 0.1))
+				ClayCharacters.add_box(store, Vector3(sx - 0.14, 0.55 + row * 0.48, -1.2 + slot * 0.5), Vector3(0.26, 0.28, 0.34), ClayCharacters.make_clay_mat(col, 0.72, 0.1))
 
-	# Recessed front sliding door frame + glowing warm welcome mat
-	ClayCharacters.add_box(store, Vector3(0, 1.05, 2.34), Vector3(1.65, 2.1, 0.16), m_trim)
-	ClayCharacters.add_box(store, Vector3(-0.36, 1.02, 2.39), Vector3(0.66, 1.9, 0.06), m_glass_warm)
-	ClayCharacters.add_box(store, Vector3(0.36, 1.02, 2.39), Vector3(0.66, 1.9, 0.06), m_glass_warm)
-	ClayCharacters.add_box(store, Vector3(0, 0.03, 2.95), Vector3(1.5, 0.04, 0.72), ClayCharacters.make_clay_mat(Color(0.36, 0.30, 0.24)))
+	# Real see-through storefront glass panes + aluminum mullions!
+	ClayCharacters.add_box(store, Vector3(-1.95, 1.62, 2.22), Vector3(2.4, 2.0, 0.04), m_glass)
+	ClayCharacters.add_box(store, Vector3(1.95, 1.62, 2.22), Vector3(2.4, 2.0, 0.04), m_glass)
+	ClayCharacters.add_box(store, Vector3(0.0, 1.32, 2.22), Vector3(1.42, 2.48, 0.05), m_glass)
+	for mx in [-3.15, -1.95, -0.72, 0.72, 1.95, 3.15]:
+		ClayCharacters.add_box(store, Vector3(mx, 1.45, 2.24), Vector3(0.09, 2.65, 0.12), m_frame)
+	ClayCharacters.add_box(store, Vector3(0, 2.65, 2.24), Vector3(6.6, 0.10, 0.12), m_frame)
+	ClayCharacters.add_box(store, Vector3(0, 1.15, 2.26), Vector3(1.42, 0.07, 0.08), m_frame) # door bar
+	ClayCharacters.add_box(store, Vector3(0, 0.03, 2.75), Vector3(1.5, 0.04, 0.72), ClayCharacters.make_clay_mat(Color(0.32, 0.28, 0.24)))
 
-	# Left & Right Boarded-up Front Windows
-	for wx in [-1.92, 1.92]:
-		ClayCharacters.add_box(store, Vector3(wx, 1.25, 2.32), Vector3(1.68, 1.22, 0.10), m_trim)
-		ClayCharacters.add_box(store, Vector3(wx, 1.25, 2.36), Vector3(1.50, 1.06, 0.04), m_glass_warm)
-		ClayCharacters.add_box(store, Vector3(wx, 1.44, 2.41), Vector3(1.72, 0.16, 0.06), m_wood, Vector3(0, 0, -9))
-		ClayCharacters.add_box(store, Vector3(wx, 1.08, 2.42), Vector3(1.72, 0.16, 0.06), m_wood, Vector3(0, 0, 11))
+	# Hero retro Korean "편의점" signboard wrapping front fascia!
+	ClayCharacters.add_box(store, Vector3(0, 3.12, 2.48), Vector3(7.55, 1.24, 0.20), m_frame)
+	ClayCharacters.add_box(store, Vector3(0, 3.12, 2.60), Vector3(7.32, 1.08, 0.04), m_sign)
 
-	# Pulsing Red Emergency Beacon above door!
-	ClayCharacters.add_box(store, Vector3(0.95, 2.24, 2.45), Vector3(0.24, 0.18, 0.24), m_metal)
-	ClayCharacters.add_sphere(store, Vector3(0.95, 2.36, 2.45), 0.11, Vector3(1, 1.15, 1), ClayCharacters.make_glow_mat(Color(1.0, 0.24, 0.18), 2.8), 10)
+	# Rusty orange-brown storefront awning angled out over plastic stools
+	ClayCharacters.add_box(store, Vector3(0, 2.38, 3.05), Vector3(7.5, 0.12, 1.55), m_awn, Vector3(16, 0, 0))
+	for px in [-3.4, 3.4]:
+		ClayCharacters.add_cyl(store, Vector3(px, 1.12, 3.68), 0.045, 0.045, 2.24, m_frame, Vector3.ZERO, 8)
+
+	# Subtle red emergency beacon
+	ClayCharacters.add_sphere(store, Vector3(0.88, 2.52, 2.40), 0.09, Vector3(1, 1.1, 1), ClayCharacters.make_glow_mat(Color(1.0, 0.22, 0.16), 2.5), 10)
 	emergency_light = OmniLight3D.new()
-	emergency_light.position = Vector3(0.95, 2.42, 2.85)
+	emergency_light.position = Vector3(0.88, 2.56, 2.85)
 	emergency_light.light_color = Color(1.0, 0.25, 0.20)
-	emergency_light.light_energy = 1.6
-	emergency_light.omni_range = 7.5
+	emergency_light.light_energy = 1.2
+	emergency_light.omni_range = 6.2
 	store.add_child(emergency_light)
 
-	# Glowing Retro Vending Machine next to door!
-	_add_solid_box(store, Vector3(3.75, 0.96, 1.85), Vector3(0.96, 1.92, 0.78), ClayCharacters.make_clay_mat(Color(0.64, 0.22, 0.18), 0.72, 0.16))
-	ClayCharacters.add_box(store, Vector3(3.75, 0.98, 2.26), Vector3(0.84, 1.72, 0.04), m_vend)
+	# Glowing Red/White Korean Beverage Vending Machine right outside!
+	_add_solid_box(store, Vector3(2.85, 0.98, 2.82), Vector3(1.02, 1.96, 0.80), ClayCharacters.make_clay_mat(Color(0.68, 0.19, 0.18), 0.62, 0.18))
+	ClayCharacters.add_box(store, Vector3(2.85, 1.00, 3.24), Vector3(0.92, 1.78, 0.04), m_vend)
 	var vl: OmniLight3D = OmniLight3D.new()
-	vl.position = Vector3(3.75, 1.15, 2.85)
-	vl.light_color = Color(0.75, 0.95, 0.88)
-	vl.light_energy = 1.1
-	vl.omni_range = 4.6
+	vl.position = Vector3(2.85, 1.20, 3.85)
+	vl.light_color = Color(0.98, 0.92, 0.86)
+	vl.light_energy = 1.85
+	vl.omni_range = 6.0
 	store.add_child(vl)
 
-	# Side Wooden Crates & Trash Bags
-	_add_solid_box(store, Vector3(-3.85, 0.34, 1.65), Vector3(0.72, 0.68, 0.72), m_wood)
-	_add_solid_box(store, Vector3(-3.85, 0.92, 1.55), Vector3(0.56, 0.50, 0.56), m_wood, Vector3(0, 14, 0))
-	ClayCharacters.add_sphere(store, Vector3(-3.75, 0.24, 0.75), 0.32, Vector3(1.1, 0.85, 1.0), ClayCharacters.make_clay_mat(Color(0.16, 0.19, 0.18), 0.55, 0.12), 10)
-	ClayCharacters.add_sphere(store, Vector3(-4.20, 0.20, 1.15), 0.26, Vector3(1.0, 0.8, 1.1), ClayCharacters.make_clay_mat(Color(0.20, 0.22, 0.20), 0.55, 0.12), 10)
+	# AC condenser unit on side wall with spinning fan
+	ClayCharacters.add_box(store, Vector3(3.98, 1.95, 1.1), Vector3(0.55, 0.68, 0.88), m_conc)
+	ac_fan = Node3D.new()
+	ac_fan.position = Vector3(4.28, 1.95, 1.1)
+	store.add_child(ac_fan)
+	ClayCharacters.add_box(ac_fan, Vector3.ZERO, Vector3(0.05, 0.42, 0.09), m_dark)
+	ClayCharacters.add_box(ac_fan, Vector3.ZERO, Vector3(0.05, 0.09, 0.42), m_dark)
+
+	# Cardboard delivery boxes & trash bin outside
+	_add_solid_box(store, Vector3(1.75, 0.42, 2.75), Vector3(0.52, 0.84, 0.46), ClayCharacters.make_clay_mat(Color(0.64, 0.66, 0.64), 0.78))
+	_add_solid_box(store, Vector3(-1.35, 0.25, 2.65), Vector3(0.56, 0.50, 0.48), m_cardboard)
+	_add_solid_box(store, Vector3(-1.28, 0.66, 2.62), Vector3(0.44, 0.34, 0.40), m_cardboard, Vector3(0, 12, 0))
+
+func _build_side_brick_buildings() -> void:
+	var m_brick: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_brick_wall.png", Color(0.84, 0.78, 0.76), Vector2(3, 3), 0.86)
+	var m_shutter: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.28, 0.30, 0.32), 0.62, 0.14)
+	var m_dark: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.20, 0.22, 0.24), 0.88, 0.08)
+
+	# Left brick alley building with rolled metal shutter
+	_add_solid_box(self, Vector3(-7.9, 3.1, -1.8), Vector3(5.6, 6.2, 6.2), m_brick)
+	ClayCharacters.add_box(self, Vector3(-7.9, 1.35, 1.34), Vector3(3.8, 2.5, 0.14), m_shutter)
+	ClayCharacters.add_box(self, Vector3(-7.9, 6.25, -1.8), Vector3(5.9, 0.25, 6.5), m_dark)
+
+	# Right brick alley building framing the street perspective
+	_add_solid_box(self, Vector3(8.5, 3.0, -1.8), Vector3(6.2, 6.0, 6.2), m_brick)
+	ClayCharacters.add_box(self, Vector3(8.5, 1.35, 1.34), Vector3(4.0, 2.5, 0.14), m_shutter)
+	ClayCharacters.add_box(self, Vector3(8.5, 6.05, -1.8), Vector3(6.5, 0.25, 6.5), m_dark)
+
+	# Distant apartment silhouette blocks behind fog (depth framing!)
+	for bx in [-11.5, -3.5, 4.5, 12.5]:
+		ClayCharacters.add_box(self, Vector3(bx, 4.8, -11.5), Vector3(6.2, 9.6, 5.0), m_brick)
+
+func _build_utility_pole_and_wires() -> void:
+	var m_pole: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.46, 0.47, 0.48), 0.85, 0.12)
+	var m_stripe: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_pole_stripe.png", Color(1, 1, 1), Vector2(1, 1), 0.72)
+	var m_wire: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.10, 0.11, 0.12), 0.90, 0.04)
+
+	var px: float = 5.4
+	var pz: float = 4.15
+	ClayCharacters.add_cyl(self, Vector3(px, 3.4, pz), 0.16, 0.21, 6.8, m_pole, Vector3.ZERO, 12)
+	ClayCharacters.add_cyl(self, Vector3(px, 1.05, pz), 0.205, 0.215, 1.75, m_stripe, Vector3.ZERO, 12)
+	ClayCharacters.add_box(self, Vector3(px, 6.05, pz), Vector3(1.9, 0.12, 0.12), m_pole)
+	# Overhead power lines across the alley!
+	ClayCharacters.add_box(self, Vector3(-1.2, 6.1, pz), Vector3(13.2, 0.035, 0.035), m_wire, Vector3(0, 0, -2))
+	ClayCharacters.add_box(self, Vector3(-1.2, 5.85, pz + 0.35), Vector3(13.2, 0.03, 0.03), m_wire, Vector3(0, 0, -1.5))
+
+	# Korean streetlamp glowing warm against cool rainy blue mist
+	var sl_arm: Node3D = Node3D.new()
+	sl_arm.position = Vector3(px, 5.1, pz)
+	add_child(sl_arm)
+	ClayCharacters.add_box(sl_arm, Vector3(0, 0, 0.65), Vector3(0.10, 0.09, 1.3), m_pole)
+	ClayCharacters.add_sphere(sl_arm, Vector3(0, -0.09, 1.2), 0.16, Vector3(1.1, 0.55, 1.3), ClayCharacters.make_glow_mat(Color(1.0, 0.88, 0.62), 2.5), 10)
+	var sl: OmniLight3D = OmniLight3D.new()
+	sl.position = Vector3(px, 4.8, pz + 1.2)
+	sl.light_color = Color(1.0, 0.88, 0.62)
+	sl.light_energy = 3.2
+	sl.omni_range = 12.0
+	add_child(sl)
+	street_lights.append(sl)
+
+func _build_korean_plastic_table_set(pos: Vector3, table_col: Color, stool_col: Color) -> void:
+	var g: Node3D = Node3D.new()
+	g.position = pos
+	add_child(g)
+	var m_tab: ShaderMaterial = ClayCharacters.make_clay_mat(table_col, 0.52, 0.18)
+	var m_st: ShaderMaterial = ClayCharacters.make_clay_mat(stool_col, 0.52, 0.18)
+	var m_leg: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.58, 0.60, 0.62), 0.45, 0.14)
+	# Round plastic convenience store table
+	ClayCharacters.add_cyl(g, Vector3(0, 0.68, 0), 0.42, 0.42, 0.05, m_tab, Vector3.ZERO, 14)
+	for lx in [-0.26, 0.26]:
+		for lz in [-0.22, 0.22]:
+			ClayCharacters.add_cyl(g, Vector3(lx, 0.34, lz), 0.025, 0.025, 0.68, m_leg, Vector3.ZERO, 6)
+	# Iconic plastic square Korean outdoor stools!
+	for sx in [-0.62, 0.62]:
+		ClayCharacters.add_box(g, Vector3(sx, 0.40, 0.05), Vector3(0.30, 0.06, 0.30), m_st)
+		ClayCharacters.add_box(g, Vector3(sx, 0.20, 0.05), Vector3(0.24, 0.38, 0.24), m_st)
+
+func _build_korean_street_props() -> void:
+	# Iconic blue & red outdoor plastic tables/stools in front of the glass windows!
+	_build_korean_plastic_table_set(Vector3(-2.65, 0.14, 1.95), Color(0.22, 0.46, 0.78), Color(0.20, 0.42, 0.74))
+	_build_korean_plastic_table_set(Vector3(-1.15, 0.14, 2.55), Color(0.76, 0.24, 0.22), Color(0.74, 0.22, 0.20))
+
+	# Stacked blue/green/yellow milk & ramen crates outside vending machine!
+	var crate_cols: Array[Color] = [Color(0.22, 0.56, 0.30), Color(0.22, 0.42, 0.74), Color(0.84, 0.68, 0.22)]
+	for i in range(3):
+		ClayCharacters.add_box(self, Vector3(3.95, 0.30 + float(i) * 0.31, 1.95), Vector3(0.56, 0.28, 0.42), ClayCharacters.make_clay_mat(crate_cols[i % 3], 0.62))
+	ClayCharacters.add_box(self, Vector3(4.52, 0.30, 2.10), Vector3(0.52, 0.28, 0.40), ClayCharacters.make_clay_mat(crate_cols[1], 0.62))
+
+	# Korean green curbside trash bin next to utility pole
+	_add_solid_box(self, Vector3(6.2, 0.54, 4.15), Vector3(0.48, 0.86, 0.46), ClayCharacters.make_clay_mat(Color(0.24, 0.48, 0.28), 0.72))
+
+	# Defense sandbags + starter crossbow turret on west edge
+	_build_sandbag_cluster(self, Vector3(-4.2, 0.14, 3.6), 8.0)
+	_build_burning_barrel(self, Vector3(-5.0, 0.14, 2.4))
+	var starter_turret: Node3D = Node3D.new()
+	starter_turret.set_script(TURRET_SCRIPT)
+	starter_turret.position = Vector3(5.0, 0.14, 2.5)
+	add_child(starter_turret)
+
+	# Yellow traffic cones framing crosswalk edge
+	var m_cone: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.92, 0.38, 0.14), 0.76, 0.16)
+	var m_st: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.95, 0.92, 0.86), 0.70, 0.10)
+	for cp in [Vector3(-2.6, 0.14, 4.4), Vector3(2.8, 0.14, 4.4)]:
+		ClayCharacters.add_box(self, cp + Vector3(0, 0.03, 0), Vector3(0.40, 0.06, 0.40), m_cone)
+		ClayCharacters.add_cyl(self, cp + Vector3(0, 0.24, 0), 0.05, 0.15, 0.40, m_cone)
+		ClayCharacters.add_cyl(self, cp + Vector3(0, 0.25, 0), 0.10, 0.12, 0.08, m_st)
 
 func _build_sandbag_cluster(parent: Node3D, pos: Vector3, rot_y_deg: float) -> void:
 	var g: Node3D = Node3D.new()
@@ -208,7 +352,6 @@ func _build_burning_barrel(parent: Node3D, pos: Vector3) -> void:
 	var m_drum: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.42, 0.26, 0.20), 0.86, 0.16)
 	ClayCharacters.add_cyl(g, Vector3(0, 0.48, 0), 0.34, 0.34, 0.96, m_drum, Vector3.ZERO, 14)
 	ClayCharacters.add_cyl(g, Vector3(0, 0.92, 0), 0.28, 0.28, 0.08, ClayCharacters.make_glow_mat(Color(1.0, 0.48, 0.12), 2.8), Vector3.ZERO, 12)
-	# Animated rising embers & flame
 	var flame: GPUParticles3D = GPUParticles3D.new()
 	flame.position = Vector3(0, 0.96, 0)
 	flame.amount = 22
@@ -226,7 +369,6 @@ func _build_burning_barrel(parent: Node3D, pos: Vector3) -> void:
 	sph.material = ClayCharacters.make_glow_mat(Color(1.0, 0.56, 0.18), 2.8)
 	flame.draw_pass_1 = sph
 	g.add_child(flame)
-
 	var fl: OmniLight3D = OmniLight3D.new()
 	fl.position = Vector3(0, 1.38, 0)
 	fl.light_color = Color(1.0, 0.62, 0.25)
@@ -235,164 +377,45 @@ func _build_burning_barrel(parent: Node3D, pos: Vector3) -> void:
 	g.add_child(fl)
 	fire_lights.append(fl)
 
-	var sb: StaticBody3D = StaticBody3D.new()
-	sb.position = pos
-	var cs: CollisionShape3D = CollisionShape3D.new()
-	var s: CylinderShape3D = CylinderShape3D.new()
-	s.radius = 0.36
-	s.height = 1.0
-	cs.shape = s
-	cs.position = Vector3(0, 0.5, 0)
-	sb.add_child(cs)
-	parent.add_child(sb)
-
-func _build_streetlamp(pos: Vector3, rot_y_deg: float) -> void:
-	var g: Node3D = Node3D.new()
-	g.position = pos
-	g.rotation_degrees = Vector3(0, rot_y_deg, 0)
-	add_child(g)
-	var m_pole: StandardMaterial3D = StandardMaterial3D.new()
-	m_pole.albedo_color = Color(0.24, 0.27, 0.28)
-	m_pole.metallic = 0.65
-	m_pole.roughness = 0.45
-	ClayCharacters.add_cyl(g, Vector3(0, 2.35, 0), 0.07, 0.11, 4.7, m_pole, Vector3.ZERO, 10)
-	ClayCharacters.add_box(g, Vector3(0, 4.65, 0.65), Vector3(0.14, 0.12, 1.35), m_pole)
-	ClayCharacters.add_sphere(g, Vector3(0, 4.52, 1.18), 0.18, Vector3(1.1, 0.55, 1.4), ClayCharacters.make_glow_mat(Color(1.0, 0.88, 0.58), 2.5), 10)
-	var sl: OmniLight3D = OmniLight3D.new()
-	sl.position = Vector3(0, 4.3, 1.18)
-	sl.light_color = Color(1.0, 0.86, 0.55)
-	sl.light_energy = 2.8
-	sl.omni_range = 10.5
-	g.add_child(sl)
-	street_lights.append(sl)
-
-func _build_yard_landmarks() -> void:
-	_build_sandbag_cluster(self, Vector3(-2.6, 0.0, 4.3), 12.0)
-	_build_sandbag_cluster(self, Vector3(2.8, 0.0, 4.3), -10.0)
-	_build_burning_barrel(self, Vector3(4.5, 0.0, 3.2))
-	_build_streetlamp(Vector3(-6.2, 0.0, 5.2), 0.0)
-	_build_streetlamp(Vector3(7.4, 0.0, 5.2), 0.0)
-
-	# Starter crossbow turret protecting the west flank!
-	var starter_turret: Node3D = Node3D.new()
-	starter_turret.set_script(TURRET_SCRIPT)
-	starter_turret.position = Vector3(-4.2, 0.0, 2.8)
-	add_child(starter_turret)
-
-	# Cute warning traffic cones along road
-	var m_cone: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.92, 0.36, 0.14), 0.80, 0.16)
-	var m_st: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.95, 0.92, 0.86), 0.72, 0.10)
-	for cp in [Vector3(-1.4, 0.0, 5.8), Vector3(1.5, 0.0, 5.9)]:
-		ClayCharacters.add_box(self, cp + Vector3(0, 0.03, 0), Vector3(0.42, 0.06, 0.42), m_cone)
-		ClayCharacters.add_cyl(self, cp + Vector3(0, 0.25, 0), 0.05, 0.16, 0.42, m_cone)
-		ClayCharacters.add_cyl(self, cp + Vector3(0, 0.26, 0), 0.10, 0.125, 0.08, m_st)
-
 func _build_abandoned_car() -> void:
 	var car: Node3D = Node3D.new()
-	car.position = Vector3(-10.5, 0.0, 9.2)
-	car.rotation_degrees = Vector3(0, 22, 0)
+	car.position = Vector3(-9.2, 0.0, 8.6)
+	car.rotation_degrees = Vector3(0, 14, 0)
 	add_child(car)
-	var m_rust: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.36, 0.44, 0.44), 0.84, 0.18)
+	var m_body: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.32, 0.36, 0.42), 0.48, 0.18)
 	var m_win: StandardMaterial3D = StandardMaterial3D.new()
-	m_win.albedo_color = Color(0.14, 0.18, 0.20)
-	m_win.roughness = 0.22
-	var m_tire: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.16, 0.16, 0.17), 0.92, 0.06)
-	_add_solid_box(car, Vector3(0, 0.62, 0), Vector3(1.9, 0.72, 4.1), m_rust)
-	ClayCharacters.add_box(car, Vector3(0, 1.24, -0.2), Vector3(1.62, 0.62, 2.1), m_rust)
-	ClayCharacters.add_box(car, Vector3(0, 1.24, -0.2), Vector3(1.66, 0.42, 1.82), m_win)
-	for wx in [-0.94, 0.94]:
-		for wz in [-1.25, 1.25]:
-			ClayCharacters.add_cyl(car, Vector3(wx, 0.36, wz), 0.36, 0.36, 0.28, m_tire, Vector3(0, 0, 90), 14)
+	m_win.albedo_color = Color(0.12, 0.16, 0.20)
+	m_win.roughness = 0.14
+	var m_tire: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.14, 0.14, 0.16), 0.90, 0.06)
+	_add_solid_box(car, Vector3(0, 0.62, 0), Vector3(1.88, 0.70, 4.0), m_body)
+	ClayCharacters.add_box(car, Vector3(0, 1.22, -0.2), Vector3(1.62, 0.60, 2.05), m_body)
+	ClayCharacters.add_box(car, Vector3(0, 1.22, -0.2), Vector3(1.66, 0.40, 1.80), m_win)
+	for wx in [-0.92, 0.92]:
+		for wz in [-1.22, 1.22]:
+			ClayCharacters.add_cyl(car, Vector3(wx, 0.35, wz), 0.35, 0.35, 0.26, m_tire, Vector3(0, 0, 90), 14)
 
-func _build_fence_segment(parent: Node3D, pos: Vector3, rot_y_deg: float, length: float = 2.6) -> void:
+func _build_fence_segment(parent: Node3D, pos: Vector3, rot_y_deg: float, length: float = 2.4) -> void:
 	var g: Node3D = Node3D.new()
 	g.position = pos
 	g.rotation_degrees = Vector3(0, rot_y_deg, 0)
 	parent.add_child(g)
 	var m_post: StandardMaterial3D = StandardMaterial3D.new()
-	m_post.albedo_color = Color(0.36, 0.33, 0.30)
+	m_post.albedo_color = Color(0.36, 0.36, 0.38)
 	m_post.metallic = 0.55
-	m_post.roughness = 0.65
 	var m_mesh: StandardMaterial3D = StandardMaterial3D.new()
-	m_mesh.albedo_color = Color(0.42, 0.44, 0.40, 0.55)
+	m_mesh.albedo_color = Color(0.42, 0.44, 0.46, 0.55)
 	m_mesh.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ClayCharacters.add_cyl(g, Vector3(-length * 0.46, 0.95, 0), 0.05, 0.05, 1.9, m_post, Vector3.ZERO, 8)
 	ClayCharacters.add_cyl(g, Vector3(length * 0.46, 0.95, 0), 0.05, 0.05, 1.9, m_post, Vector3.ZERO, 8)
 	ClayCharacters.add_box(g, Vector3(0, 1.78, 0), Vector3(length, 0.06, 0.06), m_post)
 	ClayCharacters.add_box(g, Vector3(0, 0.92, 0), Vector3(length - 0.1, 1.62, 0.04), m_mesh)
-	var sb: StaticBody3D = StaticBody3D.new()
-	sb.position = pos
-	sb.rotation_degrees = Vector3(0, rot_y_deg, 0)
-	var cs: CollisionShape3D = CollisionShape3D.new()
-	var s: BoxShape3D = BoxShape3D.new()
-	s.size = Vector3(length, 1.85, 0.24)
-	cs.shape = s
-	cs.position = Vector3(0, 0.92, 0)
-	sb.add_child(cs)
-	parent.add_child(sb)
-
-func _build_clay_tree(pos: Vector3, scale_f: float, pine: bool) -> void:
-	var g: Node3D = Node3D.new()
-	g.position = pos
-	g.scale = Vector3(scale_f, scale_f, scale_f)
-	add_child(g)
-	var m_trunk: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.36, 0.26, 0.19), 0.94, 0.08)
-	ClayCharacters.add_cyl(g, Vector3(0, 0.9, 0), 0.18, 0.25, 1.8, m_trunk, Vector3.ZERO, 10)
-	if pine:
-		var m_p1: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.20, 0.30, 0.22), 0.94, 0.14)
-		var m_p2: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.25, 0.36, 0.25), 0.94, 0.14)
-		ClayCharacters.add_cyl(g, Vector3(0, 1.9, 0), 0.10, 1.15, 1.6, m_p1, Vector3.ZERO, 12)
-		ClayCharacters.add_cyl(g, Vector3(0, 2.8, 0), 0.08, 0.88, 1.4, m_p2, Vector3.ZERO, 12)
-		ClayCharacters.add_cyl(g, Vector3(0, 3.6, 0), 0.04, 0.56, 1.1, m_p2, Vector3.ZERO, 10)
-	else:
-		var m_leaf: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.26, 0.37, 0.24), 0.94, 0.16)
-		ClayCharacters.add_sphere(g, Vector3(0, 2.25, 0), 1.05, Vector3(1.1, 0.92, 1.05), m_leaf, 14)
-		ClayCharacters.add_sphere(g, Vector3(-0.55, 2.0, 0.35), 0.65, Vector3(1, 0.9, 1), m_leaf, 10)
-		ClayCharacters.add_sphere(g, Vector3(0.55, 2.05, -0.3), 0.68, Vector3(1, 0.9, 1), m_leaf, 10)
-
-func _build_perimeter_and_trees() -> void:
-	# Backyard chain-link fences flanking the store
-	for fx in [-7.2, -5.0, 5.2, 7.6]:
-		_build_fence_segment(self, Vector3(fx, 0, -4.4), 0.0, 2.5)
-	for fz in [-2.8, -0.2, 2.2]:
-		_build_fence_segment(self, Vector3(-8.4, 0, fz), 90.0, 2.5)
-		_build_fence_segment(self, Vector3(8.8, 0, fz), 90.0, 2.5)
-
-	# Sculpted miniature clay forest framing the block
-	var trees: Array = [
-		[Vector3(-12.5, 0, -7.2), 1.15, true],
-		[Vector3(-8.4, 0, -9.8), 1.35, false],
-		[Vector3(-3.0, 0, -10.5), 1.20, true],
-		[Vector3(3.4, 0, -10.2), 1.40, false],
-		[Vector3(9.0, 0, -9.0), 1.25, true],
-		[Vector3(13.2, 0, -4.2), 1.18, true],
-		[Vector3(14.0, 0, 2.8), 1.22, false],
-		[Vector3(-13.8, 0, -1.0), 1.28, false],
-		[Vector3(-14.6, 0, 4.4), 1.10, true],
-		[Vector3(-11.8, 0, 14.8), 1.30, true],
-		[Vector3(-4.6, 0, 15.6), 1.18, false],
-		[Vector3(4.8, 0, 15.2), 1.25, true],
-		[Vector3(12.4, 0, 14.5), 1.32, false],
-	]
-	for tr in trees:
-		_build_clay_tree(tr[0], float(tr[1]), bool(tr[2]))
-
-	# Mossy clay boulders & bushes
-	var m_rock: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.42, 0.44, 0.41), 0.96, 0.10)
-	var m_bush: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.24, 0.34, 0.22), 0.94, 0.12)
-	for rp in [Vector3(-6.8, 0.22, 13.0), Vector3(9.2, 0.24, -4.8), Vector3(11.4, 0.2, 5.6)]:
-		ClayCharacters.add_sphere(self, rp, 0.55, Vector3(1.25, 0.65, 1.0), m_rock, 10)
-	for bp in [Vector3(-5.8, 0.35, -3.4), Vector3(6.2, 0.32, -3.2), Vector3(-9.8, 0.35, 3.6)]:
-		ClayCharacters.add_sphere(self, bp, 0.52, Vector3(1.3, 0.85, 1.15), m_bush, 10)
 
 func _spawn_world_loot() -> void:
 	var loot_defs: Array = [
-		["out_s1", "scrap", 12, Vector3(-6.6, 0, 2.2)],
-		["out_s2", "scrap", 14, Vector3(8.0, 0, 1.8)],
-		["out_s3", "scrap", 16, Vector3(-8.2, 0, 7.2)],
-		["out_f1", "food", 1, Vector3(6.5, 0, 11.4)],
-		["out_s4", "scrap", 12, Vector3(1.4, 0, 12.6)],
-		["out_f2", "food", 1, Vector3(-11.2, 0, -2.5)],
+		["out_s1", "scrap", 12, Vector3(-6.2, 0.15, 3.2)],
+		["out_s2", "scrap", 14, Vector3(7.4, 0.15, 2.8)],
+		["out_f1", "food", 1, Vector3(-1.4, 0.15, 10.6)],
+		["out_f2", "food", 1, Vector3(4.2, 0.15, 10.4)],
 	]
 	for ld in loot_defs:
 		var item: Area3D = Area3D.new()
@@ -442,28 +465,31 @@ func _spawn_zombie(pos: Vector3, variant: int) -> void:
 
 func _apply_time(is_night: bool) -> void:
 	if sun:
-		sun.light_energy = 0.32 if is_night else 1.28
-		sun.light_color = Color(0.55, 0.70, 1.0) if is_night else Color(0.96, 0.92, 0.85)
+		sun.light_energy = 0.28 if is_night else 0.92
+		sun.light_color = Color(0.50, 0.65, 0.96) if is_night else Color(0.76, 0.84, 0.94)
 	if env and env.environment:
 		var e: Environment = env.environment
-		e.ambient_light_energy = 0.24 if is_night else 0.62
-		e.fog_light_color = Color(0.06, 0.09, 0.14) if is_night else Color(0.34, 0.40, 0.41)
-		e.fog_density = 0.032 if is_night else 0.017
-		e.background_color = Color(0.04, 0.06, 0.10) if is_night else Color(0.28, 0.34, 0.35)
+		e.ambient_light_energy = 0.26 if is_night else 0.56
+		e.fog_light_color = Color(0.08, 0.12, 0.18) if is_night else Color(0.32, 0.38, 0.44)
+		e.fog_density = 0.036 if is_night else 0.022
+		e.background_color = Color(0.05, 0.08, 0.12) if is_night else Color(0.28, 0.34, 0.40)
 		e.tonemap_mode = Environment.TONE_MAPPER_ACES
 		e.glow_enabled = true
-		e.glow_intensity = 0.45
+		e.glow_intensity = 0.55
 	if rain_fx:
-		rain_fx.emitting = is_night
+		rain_fx.emitting = true # Always iconic rainy Korean dusk!
 	for sl in street_lights:
-		sl.light_energy = 3.6 if is_night else 0.8
+		sl.light_energy = 4.0 if is_night else 2.2
 
 func _process(delta: float) -> void:
 	t += delta
 	if ac_fan:
-		ac_fan.rotation.y += delta * 2.8
+		ac_fan.rotation.x += delta * 3.4
 	if emergency_light:
-		emergency_light.light_energy = (2.8 if GameState.is_night else 1.1) + sin(t * 7.8) * 0.6
+		emergency_light.light_energy = (2.4 if GameState.is_night else 0.9) + sin(t * 7.8) * 0.5
+	if interior_flicker:
+		var f: float = 3.2 if sin(t * 17.0) > -0.82 else 1.5
+		interior_flicker.light_energy = f if GameState.is_night else f * 0.85
 	for i in range(fire_lights.size()):
 		var fl: OmniLight3D = fire_lights[i]
 		if is_instance_valid(fl):
@@ -475,7 +501,7 @@ func _process(delta: float) -> void:
 		if spawn_timer >= 4.2 and GameState.zombies_alive < 6:
 			spawn_timer = 0.0
 			var side: float = -1.0 if randf() < 0.5 else 1.0
-			var sp: Vector3 = Vector3(side * randf_range(11.0, 14.5), 0.2, randf_range(4.0, 12.0))
+			var sp: Vector3 = Vector3(side * randf_range(9.5, 13.0), 0.2, randf_range(5.2, 10.6))
 			var v: int = 2 if randf() < 0.25 else (1 if randf() < 0.5 else 0)
 			_spawn_zombie(sp, v)
 

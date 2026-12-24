@@ -27,7 +27,7 @@ func _add_solid_box(pos: Vector3, sz: Vector3, mat: Material) -> MeshInstance3D:
 	return mi
 
 func _build_room() -> void:
-	var m_tile: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/interior_tile.png", Color(0.95, 0.94, 0.90), Vector2(5, 5), 0.78)
+	var m_tile: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/kr_interior_tile.png", Color(0.95, 0.96, 0.94), Vector2(5, 5), 0.62)
 	var m_wall: ShaderMaterial = ClayCharacters.make_tex_mat("res://assets/textures/tex_concrete.jpg", Color(0.84, 0.80, 0.72), Vector2(3, 1.4), 0.92)
 	var m_ceil: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.30, 0.33, 0.32), 0.94, 0.08)
 	var m_trim: ShaderMaterial = ClayCharacters.make_clay_mat(Color(0.28, 0.30, 0.29), 0.90, 0.08)
