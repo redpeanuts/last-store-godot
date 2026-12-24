@@ -1,0 +1,15 @@
+# Godot 4+ specific ignores
+.godot/
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Exported builds
+build/
+*.apk
+*.aab
+*.pck
+
+# Editor / OS cruft
+.DS_Store
+Thumbs.db
