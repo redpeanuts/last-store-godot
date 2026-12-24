@@ -76,13 +76,14 @@ func _make_clay_mat(col: Color) -> ShaderMaterial:
 func _apply_clay_to_tree(node: Node) -> void:
 	if node is MeshInstance3D and node.mesh:
 		for i in range(node.mesh.get_surface_count()):
-			var base_mat := node.get_active_material(i)
+			var base_mat: Material = node.get_active_material(i)
 			if base_mat is StandardMaterial3D:
+				var std_mat := base_mat as StandardMaterial3D
 				var sm := ShaderMaterial.new()
 				sm.shader = CLAY_SHADER
-				sm.set_shader_parameter("albedo_color", base_mat.albedo_color)
-				if base_mat.albedo_texture:
-					sm.set_shader_parameter("albedo_tex", base_mat.albedo_texture)
+				sm.set_shader_parameter("albedo_color", std_mat.albedo_color)
+				if std_mat.albedo_texture:
+					sm.set_shader_parameter("albedo_tex", std_mat.albedo_texture)
 				node.set_surface_override_material(i, sm)
 	for child in node.get_children():
 		_apply_clay_to_tree(child)
@@ -128,7 +129,7 @@ func _physics_process(delta: float) -> void:
 	dir.y = 0.0
 
 	if dir.length() > 0.08:
-		var spd := move_speed * min(1.0, dir.length())
+		var spd: float = move_speed * minf(1.0, dir.length())
 		var n := dir.normalized()
 		velocity.x = n.x * spd
 		velocity.z = n.z * spd

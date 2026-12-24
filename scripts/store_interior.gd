@@ -95,7 +95,7 @@ func _build_aisles() -> void:
 		_box(Vector3(ax, 0.92, az), Vector3(0.72, 1.84, lz), Color(0.36, 0.38, 0.36))
 		for shelf in range(3):
 			for iz in [-1.4, -0.7, 0.0, 0.7, 1.4]:
-				var c1 := item_cols[int(abs(ax + iz + shelf) * 3) % item_cols.size()]
+				var c1: Color = item_cols[int(abs(ax + iz + shelf) * 3) % item_cols.size()]
 				_box(Vector3(ax - 0.38, 0.48 + shelf * 0.52, az + iz), Vector3(0.18, 0.28, 0.42), c1, false)
 				_box(Vector3(ax + 0.38, 0.48 + shelf * 0.52, az + iz), Vector3(0.18, 0.28, 0.42), c1.lightened(0.1), false)
 
