@@ -5,10 +5,10 @@ config_version=5
 
 [application]
 
-config/name="마지막 편의점"
-config/description="동물의 숲 감성 찰흙 미니어처 좀비 아포칼립스 생존 3D"
+config/name="서울 밤거리 3D"
+config/description="1인칭 자유 이동 실사풍 비 오는 서울 밤거리 3D"
 config/icon="res://icon.png"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/seoul_walk.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 
 [autoload]
