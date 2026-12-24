@@ -1,48 +1,22 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/touch_hud.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/zombie.gd" id="4"]
-[ext_resource type="Shader" path="res://shaders/clay_matte.gdshader" id="5"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
-background_color = Color(0.26, 0.32, 0.34, 1)
+background_color = Color(0.28, 0.34, 0.35, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.82, 0.87, 0.88, 1)
-ambient_light_energy = 0.65
+ambient_light_color = Color(0.84, 0.88, 0.88, 1)
+ambient_light_energy = 0.62
 fog_enabled = true
-fog_light_color = Color(0.32, 0.38, 0.4, 1)
-fog_density = 0.018
-
-[sub_resource type="ShaderMaterial" id="Mat_Grass"]
-shader = ExtResource("5")
-shader_parameter/albedo_color = Color(0.31, 0.36, 0.27, 1)
-
-[sub_resource type="ShaderMaterial" id="Mat_Store"]
-shader = ExtResource("5")
-shader_parameter/albedo_color = Color(0.56, 0.52, 0.46, 1)
-
-[sub_resource type="ShaderMaterial" id="Mat_Roof"]
-shader = ExtResource("5")
-shader_parameter/albedo_color = Color(0.32, 0.35, 0.3, 1)
-
-[sub_resource type="ShaderMaterial" id="Mat_Sign"]
-shader = ExtResource("5")
-shader_parameter/albedo_color = Color(0.56, 0.33, 0.23, 1)
-
-[sub_resource type="BoxMesh" id="Mesh_Ground"]
-size = Vector3(44, 0.2, 44)
-
-[sub_resource type="BoxShape3D" id="Shape_Ground"]
-size = Vector3(44, 0.2, 44)
-
-[sub_resource type="BoxMesh" id="Mesh_Store"]
-size = Vector3(5.6, 2.7, 4.2)
-
-[sub_resource type="BoxShape3D" id="Shape_Store"]
-size = Vector3(5.6, 2.7, 4.2)
+fog_light_color = Color(0.34, 0.40, 0.41, 1)
+fog_density = 0.017
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.45
 
 [sub_resource type="BoxShape3D" id="Shape_Door"]
 size = Vector3(2.8, 2.2, 2.4)
@@ -52,18 +26,18 @@ radius = 0.34
 height = 1.45
 
 [sub_resource type="SphereShape3D" id="Shape_Attack"]
-radius = 1.3
+radius = 1.45
 
 [sub_resource type="ParticleProcessMaterial" id="Part_Rain"]
 emission_shape = 3
-emission_box_extents = Vector3(14, 1, 14)
-direction = Vector3(-0.1, -1, 0)
-initial_velocity_min = 12.0
-initial_velocity_max = 16.0
+emission_box_extents = Vector3(16, 1, 16)
+direction = Vector3(-0.12, -1, 0)
+initial_velocity_min = 13.0
+initial_velocity_max = 17.0
 gravity = Vector3(0, -4, 0)
 
 [sub_resource type="BoxMesh" id="Mesh_Drop"]
-size = Vector3(0.025, 0.45, 0.025)
+size = Vector3(0.025, 0.50, 0.025)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -72,50 +46,13 @@ script = ExtResource("1")
 environment = SubResource("Env_1")
 
 [node name="SunLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.7071, -0.5, 0.5, 0, 0.7071, 0.7071, -0.7071, -0.5, 0.5, 0, 12, 0)
-light_energy = 1.25
+transform = Transform3D(0.7071, -0.5, 0.5, 0, 0.7071, 0.7071, -0.7071, -0.5, 0.5, 0, 14, 0)
+light_color = Color(0.96, 0.92, 0.85, 1)
+light_energy = 1.28
 shadow_enabled = true
 
-[node name="Ground" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("Mesh_Ground")
-material_override = SubResource("Mat_Grass")
-
-[node name="Collision" type="CollisionShape3D" parent="Ground"]
-shape = SubResource("Shape_Ground")
-
-[node name="StoreExterior" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -1.2)
-
-[node name="Body" type="MeshInstance3D" parent="StoreExterior"]
-mesh = SubResource("Mesh_Store")
-material_override = SubResource("Mat_Store")
-
-[node name="Roof" type="MeshInstance3D" parent="StoreExterior"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.49, 0)
-mesh = SubResource("Mesh_Store")
-scale = Vector3(1.06, 0.11, 1.07)
-material_override = SubResource("Mat_Roof")
-
-[node name="Sign" type="MeshInstance3D" parent="StoreExterior"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 2.2)
-mesh = SubResource("Mesh_Store")
-scale = Vector3(0.66, 0.25, 0.05)
-material_override = SubResource("Mat_Sign")
-
-[node name="Collision" type="CollisionShape3D" parent="StoreExterior"]
-shape = SubResource("Shape_Store")
-
-[node name="EmergencyLight" type="OmniLight3D" parent="StoreExterior"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.45, 2.55)
-light_color = Color(1, 0.28, 0.22, 1)
-light_energy = 1.6
-omni_range = 6.5
-
 [node name="DoorTrigger" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 2.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 1.5)
 
 [node name="Collision" type="CollisionShape3D" parent="DoorTrigger"]
 shape = SubResource("Shape_Door")
@@ -123,13 +60,13 @@ shape = SubResource("Shape_Door")
 [node name="RainParticles" type="GPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
 emitting = false
-amount = 260
+amount = 320
 lifetime = 0.85
 process_material = SubResource("Part_Rain")
 draw_pass_1 = SubResource("Mesh_Drop")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 4.0)
 script = ExtResource("2")
 
 [node name="Collision" type="CollisionShape3D" parent="Player"]
@@ -139,15 +76,15 @@ shape = SubResource("Shape_Player")
 [node name="VisualRoot" type="Node3D" parent="Player"]
 
 [node name="Flashlight" type="SpotLight3D" parent="Player/VisualRoot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.9, -0.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.92, -0.35)
 visible = false
 light_color = Color(1, 0.95, 0.78, 1)
-light_energy = 3.2
-spot_range = 12.0
-spot_angle = 34.0
+light_energy = 3.8
+spot_range = 13.5
+spot_angle = 35.0
 
 [node name="AttackArea" type="Area3D" parent="Player/VisualRoot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1.15)
 
 [node name="Collision" type="CollisionShape3D" parent="Player/VisualRoot/AttackArea"]
 shape = SubResource("Shape_Attack")
@@ -156,26 +93,37 @@ shape = SubResource("Shape_Attack")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="Player/CamPivot"]
-spring_length = 4.2
+spring_length = 4.0
 margin = 0.25
 
 [node name="Camera3D" type="Camera3D" parent="Player/CamPivot/SpringArm3D"]
 current = true
-fov = 62.0
+fov = 60.0
 
-[node name="Zombie1" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.8, -5.5)
+[node name="ZombieWorker" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0.2, 8.6)
 script = ExtResource("4")
+variant = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Zombie1"]
+[node name="Collision" type="CollisionShape3D" parent="ZombieWorker"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 shape = SubResource("Shape_Player")
 
-[node name="Zombie2" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0.8, 4.5)
+[node name="ZombieRaincoat" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.2, 8.9)
 script = ExtResource("4")
+variant = 1
 
-[node name="Collision" type="CollisionShape3D" parent="Zombie2"]
+[node name="Collision" type="CollisionShape3D" parent="ZombieRaincoat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+shape = SubResource("Shape_Player")
+
+[node name="ZombieConehead" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.2, 10.6)
+script = ExtResource("4")
+variant = 2
+
+[node name="Collision" type="CollisionShape3D" parent="ZombieConehead"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 shape = SubResource("Shape_Player")
 
