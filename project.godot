@@ -5,10 +5,10 @@ config_version=5
 
 [application]
 
-config/name="서울 밤거리 3D"
-config/description="1인칭 자유 이동 실사풍 비 오는 서울 밤거리 3D"
+config/name="다 부숴! 3D"
+config/description="1인칭 3D 스트레스 해소 파괴 게임 — 사무실·교실·병원을 무기로 다 부숴라!"
 config/icon="res://icon.png"
-run/main_scene="res://scenes/seoul_walk.tscn"
+run/main_scene="res://scenes/smash_3d.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 
 [autoload]
